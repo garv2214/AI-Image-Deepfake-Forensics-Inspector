@@ -68,25 +68,38 @@ def _clean_text(val: object, max_len: int = 180) -> str:
     return text
 
 
-def _detect_c2pa_markers(raw_bytes: bytes) -> tuple[bool, str | None]:
-    """Inspect binary container segments for C2PA JUMBF Content Credentials markers."""
+def _detect_c2pa_markers(raw_bytes: bytes) -> tuple[bool, str | None, str]:
+    """Inspect binary container segments for C2PA JUMBF Content Credentials markers.
+
+    Note: This is a structural header check only — cryptographic C2PA signature
+    verification requires a dedicated PKI verifier (e.g. c2pa-python).
+    Returns (has_c2pa, detail_label, nearby_text_snippet).
+    """
     lower = raw_bytes.lower()
+    idx = lower.find(b"c2pa")
     has_c2pa = (
-        b"c2pa" in lower
+        idx != -1
         and (b"jumb" in lower or b"c2pa.claim" in lower or b"urn:uuid:c2pa" in lower)
     )
     if not has_c2pa:
-        return False, None
+        return False, None, ""
+
+    # Capture a bounded window around the C2PA manifest so AI declarations inside C2PA
+    # (e.g. trainedAlgorithmicMedia, DALL-E, Firefly) are also audited.
+    start = max(0, idx - 512)
+    end = min(len(raw_bytes), idx + 8192)
+    snippet = raw_bytes[start:end].decode("utf-8", errors="ignore")
 
     # Attempt to extract claim generator string near c2pa marker
     match = re.search(rb"claim_generator.{0,60}([A-Za-z0-9_.\-/ ]{3,45})", raw_bytes)
     if match:
         try:
             gen = match.group(1).decode("utf-8", errors="ignore").strip()
-            return True, gen or "C2PA Manifest Embedded"
+            if gen:
+                return True, f"{gen} (unverified header marker)", snippet
         except Exception:
             pass
-    return True, "C2PA JUMBF Manifest Detected"
+    return True, "C2PA JUMBF Header Marker (signature not cryptographically verified)", snippet
 
 
 def _extract_xmp_snippet(raw_bytes: bytes) -> str:
@@ -243,15 +256,22 @@ def analyze_metadata(raw_bytes: bytes, pil_image: Image.Image) -> MetadataReport
                 )
             )
 
-    # 4. C2PA Content Credentials check
-    has_c2pa, c2pa_detail = _detect_c2pa_markers(raw_bytes)
+    # 4. C2PA Content Credentials check (structural header inspection; unverified)
+    has_c2pa, c2pa_detail, c2pa_snippet = _detect_c2pa_markers(raw_bytes)
     if has_c2pa:
+        if c2pa_snippet:
+            searchable_corpus_parts.append(c2pa_snippet)
+            if (
+                "trainedalgorithmicmedia" in c2pa_snippet.lower()
+                or "compositewithtrainedalgorithmicmedia" in c2pa_snippet.lower()
+            ):
+                ai_generator = ai_generator or "C2PA DigitalSourceType: Trained Algorithmic Media"
         entries.append(
             MetadataEntry(
                 tag="C2PA Content Credentials",
-                value=c2pa_detail or "Embedded JUMBF Provenance Manifest",
+                value=c2pa_detail or "Embedded JUMBF Header Marker (not cryptographically verified)",
                 category="provenance",
-                significance="authentic_signal",
+                significance="ai_signature" if ai_generator else "neutral",
             )
         )
 
@@ -301,8 +321,18 @@ def analyze_metadata(raw_bytes: bytes, pil_image: Image.Image) -> MetadataReport
         risk_contribution = 0.62
     elif has_c2pa:
         status = "verified_provenance"
-        summary = "C2PA Content Credentials container present in file header."
-        risk_contribution = 0.12
+        if has_camera_signature or camera_make_model:
+            summary = (
+                f"C2PA JUMBF header marker and camera telemetry ({camera_make_model}) present. "
+                "Note: C2PA cryptographic signature is not PKI-verified by this lightweight inspector."
+            )
+            risk_contribution = 0.18
+        else:
+            summary = (
+                "C2PA JUMBF header marker detected without cryptographic signature verification; "
+                "treated as a modest provenance signal rather than standalone proof."
+            )
+            risk_contribution = 0.25
     elif has_camera_signature or camera_make_model:
         status = "camera_signature_present"
         summary = f"Camera hardware telemetry present ({camera_make_model}), consistent with optical capture."

@@ -8,27 +8,27 @@ from PIL import Image
 
 from app.config import settings
 from app.schemas import ELAResult, HotspotRegion
-from app.utils.image_io import apply_colormap_rgb, numpy_rgb_to_data_uri, resize_for_display
+from app.utils.image_io import apply_colormap_rgb, pil_to_base64_data_uri, resize_for_display
 
 
 def analyze_ela(rgb_image: Image.Image, source_format: str) -> ELAResult:
-    """Re-compress image at fixed JPEG quality in memory and analyze error-level variance."""
+    """Re-compress image at fixed JPEG quality in memory at native resolution to preserve 8x8 DCT alignment."""
     t0 = time.perf_counter()
 
-    # Work at display resolution (up to 1024px) for consistent sub-second latency & crisp visual maps
-    working = resize_for_display(rgb_image, max_dim=settings.max_display_dimension)
-    orig_arr = np.asarray(working, dtype=np.float32)
+    # Keep native resolution during JPEG re-compression and block analysis so original
+    # 8x8 JPEG DCT block boundaries remain aligned; downscale only visual maps afterwards.
+    orig_u8 = np.asarray(rgb_image, dtype=np.uint8)
 
     # Re-compress at known JPEG quality strictly in memory (BytesIO)
     buf = io.BytesIO()
-    working.save(buf, format="JPEG", quality=settings.ela_quality)
+    rgb_image.save(buf, format="JPEG", quality=settings.ela_quality)
     buf.seek(0)
     recompressed = Image.open(buf).convert("RGB")
-    recomp_arr = np.asarray(recompressed, dtype=np.float32)
+    recomp_u8 = np.asarray(recompressed, dtype=np.uint8)
 
-    # Pixel-wise absolute error
-    diff = np.abs(orig_arr - recomp_arr)
-    gray_diff = np.mean(diff, axis=2)  # H x W
+    # Pixel-wise absolute error via SIMD-accelerated uint8 absdiff
+    diff_u8 = cv2.absdiff(orig_u8, recomp_u8)
+    gray_diff = np.mean(diff_u8, axis=2, dtype=np.float32)  # H x W
 
     mean_error = float(np.mean(gray_diff))
     std_error = float(np.std(gray_diff))
@@ -38,7 +38,7 @@ def analyze_ela(rgb_image: Image.Image, source_format: str) -> ELAResult:
     # Dynamic amplification factor so subtle compression discrepancies become clearly visible
     denom = max(p99, 6.0)
     scale = min(settings.ela_scale_cap, 220.0 / denom)
-    amplified_rgb = np.clip(diff * scale, 0, 255).astype(np.uint8)
+    amplified_rgb = np.clip(diff_u8.astype(np.float32) * scale, 0, 255).astype(np.uint8)
 
     # Normalized [0, 1] heatmap for false-color Inferno visualization
     heat_norm = np.clip((gray_diff * scale) / 255.0, 0.0, 1.0)
@@ -53,7 +53,7 @@ def analyze_ela(rgb_image: Image.Image, source_format: str) -> ELAResult:
     cell_w = max(1, w // grid_n)
 
     # Compute edge-normalized block error to avoid false alarms purely on sharp high-contrast edges
-    gray_img = cv2.cvtColor(orig_arr.astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+    gray_img = cv2.cvtColor(orig_u8, cv2.COLOR_RGB2GRAY).astype(np.float32)
     grad_x = cv2.Sobel(gray_img, cv2.CV_32F, 1, 0, ksize=3)
     grad_y = cv2.Sobel(gray_img, cv2.CV_32F, 0, 1, ksize=3)
     edge_mag = np.sqrt(grad_x**2 + grad_y**2)
@@ -143,8 +143,17 @@ def analyze_ela(rgb_image: Image.Image, source_format: str) -> ELAResult:
             f"peak z-score {max_z:.1f}σ), showing no obvious localized JPEG splicing boundary.{caveat}"
         )
 
-    ela_map_b64 = numpy_rgb_to_data_uri(amplified_rgb, fmt="PNG")
-    ela_heatmap_b64 = numpy_rgb_to_data_uri(ela_heatmap_rgb, fmt="PNG")
+    # Downscale only the visual proof maps to match original_image_b64 display dimensions
+    ela_map_img = resize_for_display(
+        Image.fromarray(amplified_rgb, mode="RGB"),
+        max_dim=settings.max_display_dimension,
+    )
+    ela_heatmap_img = resize_for_display(
+        Image.fromarray(ela_heatmap_rgb, mode="RGB"),
+        max_dim=settings.max_display_dimension,
+    )
+    ela_map_b64 = pil_to_base64_data_uri(ela_map_img, fmt="PNG")
+    ela_heatmap_b64 = pil_to_base64_data_uri(ela_heatmap_img, fmt="PNG")
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
     return ELAResult(

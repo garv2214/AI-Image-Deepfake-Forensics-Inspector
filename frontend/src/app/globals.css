@@ -1,28 +1,36 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Modern Dark Forensic Design System (modern-web-guidance compliant)
+   PixelTrace — Obsidian & Gold Forensic Design System
    ========================================================================== */
 
 :root {
   color-scheme: dark;
 
-  --surface-0: #060911;
-  --surface-1: #0c1220;
-  --surface-2: #121b2e;
-  --surface-3: #19253d;
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(56, 189, 248, 0.35);
+  /* Core Brand & Surface Tokens */
+  --bg-canvas: #090A0D;
+  --bg-surface: #111318;
+  --bg-surface-2: #161A22;
+  --border-subtle: #1F242D;
+  --border-strong: rgba(234, 179, 8, 0.42);
 
-  --accent-cyan: #22d3ee;
-  --accent-emerald: #10b981;
-  --accent-amber: #f59e0b;
-  --accent-rose: #f43f5e;
+  /* Brand Accents (UI Chrome, Reticles, Primary Controls — NEVER pass/fail verdicts) */
+  --accent-gold: #EAB308;
+  --accent-amber: #F59E0B;
 
-  --scrollbar-track: #0b1120;
-  --scrollbar-thumb: #334155;
+  /* Typography Tokens */
+  --text-primary: #F3F4F6;
+  --text-secondary: #8B949E;
 
-  accent-color: var(--accent-cyan);
+  /* Dedicated High-Contrast Semantic Forensic Status Colors */
+  --status-authentic: #10B981;
+  --status-synthetic: #F43F5E;
+  --status-inconclusive: #F97316;
+
+  --scrollbar-track: #090A0D;
+  --scrollbar-thumb: #2A303C;
+
+  accent-color: var(--accent-gold);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
@@ -53,19 +61,297 @@
 
 body {
   font-family: "SF Pro Display", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  background-color: var(--surface-0);
+  background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 211, 238, 0.11), transparent 70%),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.35), rgba(6, 9, 17, 1));
-  color: #e2e8f0;
+    radial-gradient(ellipse 68% 36% at 50% -6%, rgba(234, 179, 8, 0.085), transparent 68%),
+    linear-gradient(to right, rgba(31, 36, 45, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(31, 36, 45, 0.28) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+  background-position: top center, center center, center center;
+  color: var(--text-primary);
+  overflow-x: hidden;
 }
 
 .font-mono {
   font-family: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
 }
 
+/* Pure neutral obsidian viewport so warm Grad-CAM & ELA colors render with zero blue shift */
+.obsidian-viewport {
+  background-color: #090A0D;
+}
+
 /* ==========================================================================
-   Native <progress> Confidence Ring (progress-ring guide)
+   Motion, HUD Reticles & PixelTrace Intro Keyframes
+   ========================================================================== */
+
+@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scan-beam {
+  0% {
+    top: -10%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    top: 102%;
+    opacity: 0;
+  }
+}
+
+@keyframes gold-pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.26);
+  }
+  50% {
+    box-shadow: 0 0 26px 4px rgba(234, 179, 8, 0.16);
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-slow-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes intro-star-ignite {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-45deg);
+    filter: drop-shadow(0 0 0 rgba(234, 179, 8, 0));
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08) rotate(4deg);
+    filter: drop-shadow(0 0 28px rgba(234, 179, 8, 0.72));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 20px rgba(234, 179, 8, 0.5));
+  }
+}
+
+@keyframes intro-wave-draw {
+  from {
+    stroke-dashoffset: 1400;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes intro-bracket-in {
+  from {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes intro-text-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    letter-spacing: 0.22em;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: var(--target-tracking, 0em);
+  }
+}
+
+@keyframes intro-ripple {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+@keyframes intro-full-scan {
+  0% {
+    top: -4%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.7;
+  }
+  100% {
+    top: 104%;
+    opacity: 0;
+  }
+}
+
+@keyframes intro-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-fade-up {
+  opacity: 1;
+}
+
+.animate-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #EAB308, #FEF08A, #F59E0B, transparent);
+  box-shadow: 0 0 18px 4px rgba(234, 179, 8, 0.55);
+}
+
+.interactive-card {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease;
+}
+
+.interactive-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.85), 0 0 24px -10px rgba(234, 179, 8, 0.22);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-fade-up {
+    animation: fade-slide-up 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--stagger-delay, 0ms);
+  }
+
+  .animate-scan-beam {
+    animation: scan-beam 2s ease-in-out infinite;
+  }
+
+  .animate-pulse-glow {
+    animation: gold-pulse-glow 2.8s ease-in-out infinite;
+  }
+
+  .animate-float {
+    animation: float-slow 3.6s ease-in-out infinite;
+  }
+
+  .animate-spin-slow {
+    animation: spin-slow 24s linear infinite;
+    transform-origin: center;
+  }
+
+  .animate-spin-slow-reverse {
+    animation: spin-slow-reverse 34s linear infinite;
+    transform-origin: center;
+  }
+
+  .animate-intro-star {
+    animation: intro-star-ignite 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+  }
+
+  .animate-intro-wave {
+    stroke-dasharray: 1400;
+    animation: intro-wave-draw 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--wave-delay, 0ms);
+  }
+
+  .animate-intro-bracket {
+    animation: intro-bracket-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+
+  .animate-intro-text {
+    animation: intro-text-reveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--text-delay, 420ms);
+  }
+
+  .animate-intro-ripple {
+    animation: intro-ripple 1.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--ripple-delay, 250ms);
+  }
+
+  .animate-intro-full-scan {
+    animation: intro-full-scan 1.65s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both;
+  }
+
+  .animate-intro-progress {
+    transform-origin: left center;
+    animation: intro-progress-fill 1.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .animate-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
+    animation: shimmer-sweep 2.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+}
+
+/* ==========================================================================
+   Native <progress> Confidence Ring
    ========================================================================== */
 
 @property --value {
@@ -78,17 +364,17 @@ body {
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--ring-size, 128px);
-  height: var(--ring-size, 128px);
+  width: var(--ring-size, 124px);
+  height: var(--ring-size, 124px);
 }
 
 progress.progress-ring {
   appearance: none;
   -webkit-appearance: none;
-  --size: var(--ring-size, 128px);
-  --thickness: 11px;
-  --track-color: rgba(148, 163, 184, 0.16);
-  --fill-color: var(--ring-fill, #22d3ee);
+  --size: var(--ring-size, 124px);
+  --thickness: 10px;
+  --track-color: #1F242D;
+  --fill-color: var(--ring-fill, #EAB308);
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
@@ -115,7 +401,6 @@ progress.progress-ring::-moz-progress-bar {
   background: none;
 }
 
-/* Fallback for browsers without background-clip: border-area */
 @supports not (background-clip: border-area) {
   progress.progress-ring {
     border: 0;
@@ -149,7 +434,7 @@ progress.progress-ring::-moz-progress-bar {
 }
 
 /* ==========================================================================
-   Accessible Tabbed Inspection Controls (tabs guide)
+   Accessible Tabbed Inspection Controls (Gold Active Reticle)
    ========================================================================== */
 
 .forensic-tablist {
@@ -164,40 +449,39 @@ progress.progress-ring::-moz-progress-bar {
   position: relative;
   flex: none;
   scroll-snap-align: start;
-  padding: 0.75rem 1rem;
+  padding: 0.8rem 1.05rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #94a3b8;
+  color: var(--text-secondary);
   background: transparent;
   border: 0;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 150ms ease;
+  transition: color 160ms ease;
 }
 
 .forensic-tab:hover {
-  color: #e2e8f0;
+  color: var(--text-primary);
 }
 
 .forensic-tab:focus-visible {
-  outline: 2px solid var(--accent-cyan);
+  outline: 2px solid var(--accent-amber);
   outline-offset: -2px;
   border-radius: 6px;
 }
 
-/* Selected indicator drawn via border on ::after so it survives forced-colors mode (WCAG 1.4.1) */
 .forensic-tab[aria-selected="true"] {
-  color: #f8fafc;
+  color: var(--accent-gold);
+  font-weight: 600;
 }
 
 .forensic-tab[aria-selected="true"]::after {
   content: "";
   position: absolute;
   inset: auto 0 0 0;
-  border-block-end: 3px solid var(--accent-cyan);
+  border-block-end: 3px solid var(--accent-gold);
 }
 
-/* Panels kept clean (no padding/border/bg on panel itself so hidden="until-found" renders zero strip) */
 .forensic-tabpanel-stack {
   display: grid;
 }
@@ -207,7 +491,7 @@ progress.progress-ring::-moz-progress-bar {
 }
 
 /* ==========================================================================
-   Responsive Container-Query Audit Table (responsive-table guide)
+   Responsive Container-Query Audit Table (Obsidian Surface)
    ========================================================================== */
 
 .forensic-table-wrapper {
@@ -217,11 +501,11 @@ progress.progress-ring::-moz-progress-bar {
   container-type: inline-size;
   border-radius: 0.75rem;
   border: 1px solid var(--border-subtle);
-  background: rgba(12, 18, 32, 0.75);
+  background: var(--bg-surface);
 }
 
 .forensic-table-wrapper:focus-visible {
-  outline: 2px solid var(--accent-cyan);
+  outline: 2px solid var(--accent-amber);
   outline-offset: 2px;
 }
 
@@ -237,13 +521,13 @@ progress.progress-ring::-moz-progress-bar {
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
-  background: #10192b;
+  background: #151820;
 }
 
 .forensic-table th,
 .forensic-table td {
   padding: 0.65rem 0.9rem;
-  border-block-end: 1px solid rgba(148, 163, 184, 0.12);
+  border-block-end: 1px solid var(--border-subtle);
   vertical-align: top;
 }
 
@@ -251,7 +535,7 @@ progress.progress-ring::-moz-progress-bar {
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #94a3b8;
+  color: var(--text-secondary);
   font-weight: 600;
 }
 
@@ -259,8 +543,8 @@ progress.progress-ring::-moz-progress-bar {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
-  background: #0d1526;
-  color: #e2e8f0;
+  background: #111318;
+  color: var(--text-primary);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -284,14 +568,14 @@ progress.progress-ring::-moz-progress-bar {
     border: 1px solid var(--border-subtle);
     border-radius: 0.65rem;
     overflow: hidden;
-    background: rgba(18, 27, 46, 0.7);
+    background: #151820;
   }
 
   .forensic-table tbody th {
     position: sticky;
     inset-block-start: 0;
     z-index: 2;
-    background: #162238;
+    background: #1A1E28;
     border-block-end: 1px solid var(--border-subtle);
   }
 
@@ -304,18 +588,18 @@ progress.progress-ring::-moz-progress-bar {
   .forensic-table td:nth-child(2)::before {
     content: var(--label-2) ": ";
     font-weight: 600;
-    color: #94a3b8;
+    color: var(--text-secondary);
   }
 
   .forensic-table td:nth-child(3)::before {
     content: var(--label-3) ": ";
     font-weight: 600;
-    color: #94a3b8;
+    color: var(--text-secondary);
   }
 
   .forensic-table td:nth-child(4)::before {
     content: var(--label-4) ": ";
     font-weight: 600;
-    color: #94a3b8;
+    color: var(--text-secondary);
   }
 }

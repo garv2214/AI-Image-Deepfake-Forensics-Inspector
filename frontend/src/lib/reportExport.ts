@@ -5,7 +5,7 @@ export function downloadJsonDossier(report: AnalysisResponse): void {
   // Include full structured audit data; keep Base64 thumbnails compact or omit raw blobs on request
   const exportPayload = {
     schema_version: "1.0",
-    generated_by: "AI-Image & Deepfake Forensics Inspector",
+    generated_by: "PixelTrace — AI Media Forensics",
     analysis_id: report.analysis_id,
     analyzed_at_utc: report.analyzed_at_utc,
     total_latency_ms: report.total_latency_ms,
@@ -35,7 +35,7 @@ export function downloadJsonDossier(report: AnalysisResponse): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `forensic-dossier-${report.analysis_id}.json`;
+  a.download = `pixeltrace-dossier-${report.analysis_id}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -48,13 +48,15 @@ export function downloadPdfDossier(report: AnalysisResponse): void {
   const margin = 14;
   let y = 16;
 
-  // Header Banner
-  doc.setFillColor(12, 18, 30);
+  // Header Banner (Obsidian #090A0D + Gold #EAB308 accent bar)
+  doc.setFillColor(9, 10, 13);
   doc.rect(0, 0, pageW, 30, "F");
-  doc.setTextColor(240, 246, 255);
+  doc.setFillColor(234, 179, 8);
+  doc.rect(0, 29.2, pageW, 0.8, "F");
+  doc.setTextColor(243, 244, 246);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(15);
-  doc.text("AI-IMAGE & DEEPFAKE FORENSICS DOSSIER", margin, 13);
+  doc.text("PIXELTRACE — AI MEDIA FORENSICS DOSSIER", margin, 13);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
@@ -220,5 +222,5 @@ export function downloadPdfDossier(report: AnalysisResponse): void {
   const limLines = doc.splitTextToSize(v.limitations_note, pageW - margin * 2 - 6);
   doc.text(limLines, margin + 3, y + 9);
 
-  doc.save(`forensic-dossier-${report.analysis_id}.pdf`);
+  doc.save(`pixeltrace-dossier-${report.analysis_id}.pdf`);
 }

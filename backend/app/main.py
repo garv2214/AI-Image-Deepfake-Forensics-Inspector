@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -51,7 +52,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins + ["*"],
+    allow_origins=["*"] if settings.cors_allow_all else settings.cors_origins,
+    allow_origin_regex=None if settings.cors_allow_all else settings.cors_origin_regex,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
@@ -84,7 +86,7 @@ async def health_check() -> HealthResponse:
         model_id=(
             deep_model_engine.model_id
             if deep_model_engine.backend_mode == "huggingface_transformer"
-            else "resnet18-offline-fallback"
+            else "offline-noise-residual-fallback"
         ),
         model_loaded=deep_model_engine.is_loaded,
         backend_mode=deep_model_engine.backend_mode,
@@ -93,11 +95,33 @@ async def health_check() -> HealthResponse:
     )
 
 
+async def _read_upload_bounded(file: UploadFile, max_bytes: int) -> bytes:
+    """Read an uploaded file in chunks and abort immediately if it exceeds max_bytes."""
+    chunk_size = 256 * 1024
+    buf = bytearray()
+    try:
+        while True:
+            chunk = await file.read(chunk_size)
+            if not chunk:
+                break
+            buf.extend(chunk)
+            if len(buf) > max_bytes:
+                max_mb = max_bytes / (1024 * 1024)
+                raise ValidationError(
+                    f"File size exceeds the {max_mb:.0f} MB limit.",
+                    status_code=413,
+                )
+    finally:
+        await file.close()
+    return bytes(buf)
+
+
 @app.post("/api/analyze", response_model=AnalysisResponse, tags=["Forensics"])
 async def analyze_image(file: UploadFile = File(...)) -> AnalysisResponse:
     """Run parallel 4-layer forensic inspection strictly in memory (zero disk persistence)."""
-    raw_bytes = await file.read()
-    return run_forensic_pipeline(
+    raw_bytes = await _read_upload_bounded(file, settings.max_file_size_bytes)
+    return await run_in_threadpool(
+        run_forensic_pipeline,
         raw_bytes=raw_bytes,
         filename=file.filename or "upload.jpg",
         declared_content_type=file.content_type,
@@ -162,7 +186,8 @@ async def analyze_demo_sample(sample_id: str) -> AnalysisResponse:
         raise HTTPException(status_code=404, detail="Sample file missing on disk.")
 
     raw_bytes = img_path.read_bytes()
-    return run_forensic_pipeline(
+    return await run_in_threadpool(
+        run_forensic_pipeline,
         raw_bytes=raw_bytes,
         filename=match["filename"],
         declared_content_type=None,

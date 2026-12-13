@@ -2,14 +2,14 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AI-Image & Deepfake Forensics Inspector",
+  title: "PixelTrace — AI Media Forensics",
   description:
-    "Multi-layered forensic verification workspace combining EXIF/C2PA provenance auditing, Error Level Analysis (ELA), 2D FFT spectral forensics, and Deep Vision Grad-CAM explainability.",
+    "Four-layer AI media verification workspace combining plain-English explanations with EXIF/C2PA provenance auditing, Error Level Analysis (ELA), 2D FFT spectral forensics, and Deep Vision Grad-CAM.",
 };
 
 export const viewport: Viewport = {
   colorScheme: "dark",
-  themeColor: "#060911",
+  themeColor: "#090A0D",
 };
 
 export default function RootLayout({
@@ -20,10 +20,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/* MANDATORY per dark-mode guidance: declare dark scheme before first paint */}
         <meta name="color-scheme" content="dark" />
       </head>
-      <body className="min-h-screen antialiased selection:bg-cyan-400/30 selection:text-cyan-100">
+      <body className="min-h-screen antialiased selection:bg-[#EAB308]/30 selection:text-[#FEF08A]">
         {children}
       </body>
     </html>

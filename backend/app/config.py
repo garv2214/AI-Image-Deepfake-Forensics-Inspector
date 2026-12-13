@@ -35,10 +35,11 @@ class Settings(BaseSettings):
     local_files_only: bool = False
     prefer_mps: bool = True
 
-    # Layer 4: Calibrated Fusion Weights (Full-Frame Synthetic Axis)
-    weight_deep_model: float = 0.68
-    weight_fft: float = 0.14
-    weight_ela_synthetic: float = 0.08
+    # Layer 4: Calibrated Fusion Weights (Axis 1: Full-Frame Synthetic Probability)
+    # ELA drives Axis 2 (Localized Tampering) directly rather than distorting Axis 1.
+    weight_deep_model: float = 0.74
+    weight_fft: float = 0.16
+    weight_ela_synthetic: float = 0.0
     weight_metadata: float = 0.10
 
     # Demo Samples Directory
@@ -51,6 +52,8 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ]
+    cors_origin_regex: str | None = r"^https://[a-zA-Z0-9-]+\.vercel\.app$"
+    cors_allow_all: bool = False
 
 
 settings = Settings()

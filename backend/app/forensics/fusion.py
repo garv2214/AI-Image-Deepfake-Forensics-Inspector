@@ -22,11 +22,13 @@ def compute_fused_verdict(
     """Fuse independent forensic signals into dual axes (Synthetic vs Localized Tampering) and a transparent verdict."""
 
     # Axis 1: Full-Frame Synthetic Probability (0–100)
-    # Heaviest weight on Deep Vision Model, supported by 2D FFT spectral anomalies and metadata provenance.
+    # Weighted strictly across signals that measure full-frame synthetic generation
+    # (Deep Vision + 2D FFT + Provenance). ELA independently drives Axis 2 (Localized Tampering).
     w_dl = settings.weight_deep_model
     w_fft = settings.weight_fft
     w_ela_s = settings.weight_ela_synthetic
     w_meta = settings.weight_metadata
+    axis1_weight_sum = max(w_dl + w_fft + w_meta, 1e-6)
 
     # If explicit generative AI metadata (e.g. Stable Diffusion prompt params or IPTC trainedAlgorithmicMedia)
     # is embedded in the file header, boost synthetic floor while still showing neural probability transparently.
@@ -38,14 +40,17 @@ def compute_fused_verdict(
     full_frame_prob = (
         w_dl * dl.synthetic_probability
         + w_fft * fft.frequency_anomaly_score
-        + w_ela_s * (1.0 - abs(0.5 - ela.localized_tampering_score)) * 0.5
         + w_meta * meta_synth_signal
-    )
+    ) / axis1_weight_sum
 
     if meta.ai_generator_detected:
         full_frame_prob = max(full_frame_prob, 0.78)
-    elif meta.has_c2pa_credentials and dl.synthetic_probability < 0.55:
-        full_frame_prob *= 0.75
+
+    # Guard against overconfident synthetic verdicts if the HF vision transformer failed to load
+    # and the engine is running on the offline heuristic fallback.
+    using_fallback_dl = dl.backend_mode != "huggingface_transformer"
+    if using_fallback_dl and not meta.ai_generator_detected:
+        full_frame_prob = min(full_frame_prob, 0.58)
 
     full_frame_score = round(float(np.clip(full_frame_prob * 100.0, 1.0, 99.4)), 1)
 
@@ -66,7 +71,9 @@ def compute_fused_verdict(
     )
 
     # Decision Matrix: Separate Full-Frame AI Generation from Localized Splicing/Retouching
-    if full_frame_score >= 62.0 or (dl.synthetic_probability >= 0.75 and full_frame_score >= 56.0):
+    if full_frame_score >= 62.0 or (
+        not using_fallback_dl and dl.synthetic_probability >= 0.75 and full_frame_score >= 56.0
+    ):
         verdict_code = "high_probability_ai"
         verdict_label = "High Probability AI-Generated"
         severity = "high"
@@ -153,7 +160,7 @@ def compute_fused_verdict(
             layer="Layer 2A",
             raw_score=round(ela.localized_tampering_score * 100.0, 1),
             weight=round(w_ela_s * 100.0, 0),
-            role="Localized Photoshop splicing & copy-move trigger",
+            role="Primary Axis 2 trigger (localized Photoshop splicing & copy-move)",
             status=ela_status,
             finding=ela.interpretation,
         ),
@@ -209,8 +216,14 @@ def compute_fused_verdict(
 
     limitations_note = (
         "Decision-support signal only—not standalone legal proof. Heavy messaging-app re-compression (WhatsApp/Instagram) "
-        "attenuates high-frequency and ELA cues, and unseen generative architectures can lower classifier confidence."
+        "attenuates high-frequency and ELA cues, C2PA headers are not cryptographically PKI-verified, and unseen generative "
+        "architectures can lower classifier confidence."
     )
+    if using_fallback_dl:
+        limitations_note += (
+            " WARNING: Pretrained Hugging Face vision transformer is not loaded; Layer 3 is currently running "
+            "in deterministic offline fallback mode, so full-frame synthetic verdicts are capped."
+        )
 
     return VerdictResult(
         verdict_code=verdict_code,
